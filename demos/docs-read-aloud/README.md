@@ -12,7 +12,7 @@ A small, framework-agnostic web demo:
 - a zero-dependency Node server (`src/index.ts`) that serves the page and a
   `POST /api/speak` route,
 - the button posts the article text to `/api/speak`, which synthesizes it with
-  `client.audio.speech()` (Speechify) and returns the MP3 for the browser to
+  `POST /v1/audio/speech` (Speechify) and returns the MP3 for the browser to
   play.
 
 The Speechify key stays **server-side** — it never reaches the browser.
@@ -34,11 +34,11 @@ Prerequisites: Node 20+, a Speechify API key from
 
 ## Where the code came from
 
-Uses the Speechify `@speechify/api` client — the same `client.audio.speech()`
-call used across the [demos repo](../). The pattern (button → server route →
-audio back) is the one to copy into any docs framework: the button only needs a
-request to a server endpoint that holds the key. Voice and model are
-configurable via `.env`.
+Uses Node's built-in `fetch` for the same `POST /v1/audio/speech` call used
+across the [demos repo](../) (`synthesize` in `src/lib/speech.ts`). The pattern
+(button → server route → audio back) is the one to copy into any docs framework:
+the button only needs a request to a server endpoint that holds the key. Voice
+and model are configurable via `.env`.
 
 ## Notes
 
