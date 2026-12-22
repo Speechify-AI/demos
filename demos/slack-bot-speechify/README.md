@@ -11,7 +11,7 @@ A single-file Node bot that uses Slack Socket Mode (no public URL, no tunnel):
 
 1. joins a channel and listens for new messages,
 2. skips its own posts and bot traffic,
-3. synthesizes the message text with `client.audio.speech()` (Speechify),
+3. synthesizes the message text with `POST /v1/audio/speech` (Speechify),
 4. posts the resulting MP3 back into the channel as a file.
 
 ## Run it yourself
@@ -43,9 +43,10 @@ Prerequisites: Node 20+, a Speechify API key from
 
 ## Where the code came from
 
-Uses the official `@slack/socket-mode` + `@slack/web-api` clients and the
-speechify `@speechify/api` client — the same `client.audio.speech()` call used
-across the [demos repo](../). The bot reads the configured `voice_id` (default
-`geffen_32`) and `model` (default `simba-3.2`) from `.env` if you want a
-different voice — the defaults are the docs' canonical English pairing; the
-retired `simba-english` / `simba-multilingual` models are not supported.
+Uses the official `@slack/socket-mode` + `@slack/web-api` clients, and Node's
+built-in `fetch` for the same `POST /v1/audio/speech` call used across the
+[demos repo](../) (`synthesize` in `src/lib/speech.ts`). The bot reads the
+configured `voice_id` (default `geffen_32`) and `model` (default `simba-3.2`)
+from `.env` if you want a different voice. The defaults are the docs' canonical
+English pairing; the retired `simba-english` / `simba-multilingual` models are
+not supported.

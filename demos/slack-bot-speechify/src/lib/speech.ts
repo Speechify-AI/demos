@@ -110,3 +110,24 @@ export function buildSpeechRequest(opts: BuildSpeechRequestOptions): SpeechReque
     model,
   };
 }
+
+export interface SpeechResponse {
+  audio_data: string;
+  billable_characters_count: number;
+}
+
+export async function synthesize(request: SpeechRequest, token: string): Promise<SpeechResponse> {
+  const response = await fetch(SPEECH_ENDPOINT, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Speechify API returned ${response.status}: ${await response.text()}`);
+  }
+  return (await response.json()) as SpeechResponse;
+}
