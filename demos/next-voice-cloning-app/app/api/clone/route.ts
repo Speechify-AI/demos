@@ -1,14 +1,7 @@
 import { NextResponse } from "next/server";
-import { SpeechifyClient, SpeechifyError } from "@speechify/api";
 import { verifyTurnstile } from "../../lib/turnstile";
 
 export const runtime = "nodejs";
-
-// Pin the API version the verified-consent flow ships on (also the SDK default).
-const client = new SpeechifyClient({
-  token: process.env.SPEECHIFY_API_KEY,
-  version: "2026-09-13",
-});
 
 // Leg 2 of cloning: the sample, the consent recording, and the challenge id that
 // ties them together. The recording must be the same speaker as the sample.
@@ -33,31 +26,37 @@ export async function POST(req: Request) {
     );
   }
 
-  try {
-    const voice = await client.voices.create({
-      name: `clone-${Date.now()}`,
-      gender: "male",
-      sample,
-      consent_challenge_id: consentChallengeId,
-      consent_recording: consentRecording,
-    });
-    return NextResponse.json({ voiceId: voice.id, displayName: voice.display_name });
-  } catch (err) {
-    if (err instanceof SpeechifyError && err.statusCode === 402) {
-      return NextResponse.json(
-        { error: "Voice cloning isn't included in your current Speechify plan." },
-        { status: 402 },
-      );
-    }
-    // Consent failures (bad/expired challenge, recording doesn't match the
-    // phrase or the sample's speaker) come back as 4xx with a `consent_*` code.
-    if (err instanceof SpeechifyError && err.statusCode && err.statusCode >= 400 && err.statusCode < 500) {
-      const body = err.body as { error?: string; code?: string } | undefined;
-      return NextResponse.json(
-        { error: body?.error ?? "Consent verification failed — start over with a new phrase." },
-        { status: err.statusCode },
-      );
-    }
-    throw err;
+  const body = new FormData();
+  body.append("name", `clone-${Date.now()}`);
+  body.append("gender", "male");
+  body.append("sample", sample);
+  body.append("consent_challenge_id", consentChallengeId);
+  body.append("consent_recording", consentRecording);
+
+  const response = await fetch("https://api.speechify.ai/v1/voices", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.SPEECHIFY_API_KEY}`,
+      "Speechify-Version": "2026-09-13",
+    },
+    body,
+    signal: AbortSignal.timeout(60_000),
+  });
+
+  if (response.status === 402) {
+    return NextResponse.json(
+      { error: "Voice cloning isn't included in your current Speechify plan." },
+      { status: 402 },
+    );
   }
+  // Consent failures (bad/expired challenge, recording doesn't match the
+  // phrase or the sample's speaker) come back as 4xx with a `consent_*` code.
+  if (response.status >= 400 && response.status < 500) {
+    const { error } = await response.json();
+    return NextResponse.json({ error: error.message }, { status: response.status });
+  }
+  if (!response.ok) throw new Error(await response.text());
+
+  const voice = await response.json();
+  return NextResponse.json({ voiceId: voice.id, displayName: voice.display_name });
 }

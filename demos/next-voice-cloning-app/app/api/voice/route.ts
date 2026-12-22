@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
-import { SpeechifyClient } from "@speechify/api";
 import { verifyTurnstile } from "../../lib/turnstile";
 
 export const runtime = "nodejs";
-
-const client = new SpeechifyClient({ token: process.env.SPEECHIFY_API_KEY });
 
 export async function DELETE(req: Request) {
   if (!(await verifyTurnstile(req))) {
@@ -18,6 +15,15 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "id query param is required" }, { status: 400 });
   }
 
-  await client.voices.delete({ voice_id: voiceId });
+  const response = await fetch(
+    `https://api.speechify.ai/v1/voices/${encodeURIComponent(voiceId)}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${process.env.SPEECHIFY_API_KEY}` },
+      signal: AbortSignal.timeout(60_000),
+    },
+  );
+  if (!response.ok) throw new Error(await response.text());
+
   return NextResponse.json({ deleted: voiceId });
 }
