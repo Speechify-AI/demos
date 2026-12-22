@@ -1,6 +1,6 @@
 # Automated audiobook pipeline
 
-Splits long-form text on sentence boundaries, streams each chunk from `/v1/audio/stream` with the [Speechify Python SDK](https://github.com/SpeechifyInc/speechify-api-sdk-python), and concatenates the resulting MP3s with `ffmpeg` into a single chapter file.
+Splits long-form text on sentence boundaries, streams each chunk from [`POST /v1/audio/stream`](https://docs.speechify.ai/build/api-reference/v1/audio/stream) with `requests`, and concatenates the resulting MP3s with `ffmpeg` into a single chapter file.
 
 ## What you get
 

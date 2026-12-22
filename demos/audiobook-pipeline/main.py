@@ -1,5 +1,5 @@
 """Audiobook pipeline: chunk text on sentence boundaries, stream each chunk
-from the Speechify Python SDK, write per-chunk MP3s ready for ffmpeg concat.
+from POST /v1/audio/stream, write per-chunk MP3s ready for ffmpeg concat.
 
 Run: `python main.py samples/chapter-01.txt`
 Output: `output/<chapter-name>/part-NNN.mp3` for each chunk.
@@ -13,8 +13,8 @@ import sys
 import time
 from pathlib import Path
 
+import requests
 from dotenv import load_dotenv
-from speechify import Speechify
 
 # /v1/audio/stream takes up to 20,000 spoken characters per request; in plain
 # text every character is spoken. /v1/audio/speech takes 2,000.
@@ -74,7 +74,6 @@ def synthesize_chunks(
     if not token:
         raise SystemExit("Set SPEECHIFY_API_KEY (copy .env.example to .env).")
 
-    client = Speechify(token=token)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     files: list[Path] = []
@@ -83,16 +82,19 @@ def synthesize_chunks(
         attempt = 0
         while True:
             try:
-                with out.open("wb") as f:
-                    for audio in client.audio.stream(
-                        input=chunk,
-                        voice_id=voice_id,
-                        model=model,
-                        accept="audio/mpeg",
-                    ):
-                        f.write(audio)
+                with requests.post(
+                    "https://api.speechify.ai/v1/audio/stream",
+                    headers={"Authorization": f"Bearer {token}", "Accept": "audio/mpeg"},
+                    json={"input": chunk, "voice_id": voice_id, "model": model},
+                    stream=True,
+                    timeout=60,
+                ) as response:
+                    response.raise_for_status()
+                    with out.open("wb") as f:
+                        for audio in response.iter_content(chunk_size=8192):
+                            f.write(audio)
                 break
-            except Exception as exc:
+            except requests.RequestException as exc:
                 attempt += 1
                 if attempt > max_retries:
                     raise
