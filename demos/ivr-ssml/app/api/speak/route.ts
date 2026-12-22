@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { SpeechifyClient, SpeechifyError } from "@speechify/api";
 import { verifyTurnstile } from "../../lib/turnstile";
 
 export const runtime = "nodejs";
@@ -8,8 +7,6 @@ export const runtime = "nodejs";
 // registered voices. Both plain text and SSML go in on the same `input` field.
 const MODEL = "simba-3.2";
 const VOICE_ID = "geffen_32";
-
-const client = new SpeechifyClient({ token: process.env.SPEECHIFY_API_KEY });
 
 export async function POST(req: Request) {
   if (!(await verifyTurnstile(req))) {
@@ -31,27 +28,34 @@ export async function POST(req: Request) {
     );
   }
 
-  try {
-    const speech = await client.audio.speech({
+  const response = await fetch("https://api.speechify.ai/v1/audio/speech", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.SPEECHIFY_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
       input,
       voice_id: VOICE_ID,
       audio_format: "mp3",
       model: MODEL,
-    });
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
 
-    return NextResponse.json({
-      audio: speech.audio_data,
-      billableCharactersCount: speech.billable_characters_count ?? null,
-    });
-  } catch (err) {
-    if (err instanceof SpeechifyError) {
-      // Malformed SSML comes back as a 4xx from the API — surface it so the
-      // user can fix their markup instead of getting a generic 500.
-      return NextResponse.json(
-        { error: err.message || "Speechify request failed." },
-        { status: err.statusCode ?? 502 },
-      );
-    }
-    throw err;
+  // Malformed SSML comes back as a 4xx from the API. Surface it so the user can
+  // fix their markup instead of getting a generic 500.
+  if (!response.ok) {
+    const failure = await response.json().catch(() => null);
+    return NextResponse.json(
+      { error: failure?.error?.message ?? "Speechify request failed." },
+      { status: response.status },
+    );
   }
+
+  const speech = await response.json();
+  return NextResponse.json({
+    audio: speech.audio_data,
+    billableCharactersCount: speech.billable_characters_count ?? null,
+  });
 }
