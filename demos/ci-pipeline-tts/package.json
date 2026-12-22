@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@speechify/api": "^4.0.1",
     "dotenv": "^16.4.5"
   },
   "devDependencies": {

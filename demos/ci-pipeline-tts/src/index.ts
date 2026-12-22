@@ -2,8 +2,7 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { SpeechifyClient, SpeechifyError } from "@speechify/api";
-import { buildSpeechRequest, DEFAULT_MODEL, SpeechValidationError, type SpeechAudioFormat, type SpeechModel } from "./lib/speech.ts";
+import { buildSpeechRequest, DEFAULT_MODEL, SpeechValidationError, synthesize, type SpeechAudioFormat, type SpeechModel } from "./lib/speech.ts";
 import { buildEventMessage, type CiEvent } from "./lib/message.ts";
 
 const token = process.env.SPEECHIFY_API_KEY;
@@ -67,7 +66,7 @@ function parseCli(): Partial<CiEvent> {
   return ev;
 }
 
-async function main() {
+async function main(token: string) {
   const model = (process.env.SPEECHIFY_MODEL ?? DEFAULT_MODEL) as SpeechModel;
   const voiceId = process.env.SPEECHIFY_VOICE_ID ?? "geffen_32";
   const audioFormat = (process.env.SPEECHIFY_AUDIO_FORMAT ?? "mp3") as SpeechAudioFormat;
@@ -77,8 +76,7 @@ async function main() {
 
   const request = buildSpeechRequest({ text, voiceId, model, audioFormat });
 
-  const client = new SpeechifyClient({ token });
-  const response = await client.audio.speech(request);
+  const response = await synthesize(request, token);
 
   const outDir = path.resolve("output");
   fs.mkdirSync(outDir, { recursive: true });
@@ -115,14 +113,10 @@ async function postToDiscord(webhook: string, filePath: string, text: string): P
   }
 }
 
-main().catch((err) => {
+main(token).catch((err) => {
   if (err instanceof SpeechValidationError) {
     console.error(err.message);
     process.exit(2);
-  }
-  if (err instanceof SpeechifyError) {
-    console.error(`Speechify API error: ${err.message}`);
-    process.exit(1);
   }
   console.error(err);
   process.exit(1);
