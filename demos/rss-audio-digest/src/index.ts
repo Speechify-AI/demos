@@ -2,9 +2,8 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import Parser from "rss-parser";
-import { SpeechifyClient, SpeechifyError } from "@speechify/api";
 import { buildDigest, chunkText } from "./lib/digest.js";
-import { buildSpeechRequest, SpeechValidationError } from "./lib/speech.js";
+import { buildSpeechRequest, SpeechValidationError, synthesize } from "./lib/speech.js";
 
 const parser = new Parser();
 
@@ -27,7 +26,7 @@ async function main() {
     process.exit(1);
   }
 
-  const client = new SpeechifyClient({ token: requireKey() });
+  const token = requireKey();
 
   console.log(`Fetching ${feedUrl} ...`);
   let feed;
@@ -57,7 +56,7 @@ async function main() {
       voiceId: process.env.VOICE_ID,
       model: process.env.MODEL_ID,
     });
-    const resp = await client.audio.speech(request);
+    const resp = await synthesize(request, token);
     const out = path.join(outDir, `part-${String(i).padStart(3, "0")}.mp3`);
     fs.writeFileSync(out, Buffer.from(resp.audio_data, "base64"));
     total += resp.billable_characters_count ?? chunks[i].length;
@@ -73,7 +72,6 @@ main().catch((err) => {
     console.error(err.message);
     process.exit(2);
   }
-  if (err instanceof SpeechifyError || err instanceof Error) console.error(err.message);
-  else console.error(err);
+  console.error(err instanceof Error ? err.message : err);
   process.exit(1);
 });

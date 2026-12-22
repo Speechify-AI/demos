@@ -1,14 +1,7 @@
 import { NextResponse } from "next/server";
-import { SpeechifyClient } from "@speechify/api";
 import { verifyTurnstile } from "../../lib/turnstile";
 
 export const runtime = "nodejs";
-
-// Pin the API version the verified-consent flow ships on (also the SDK default).
-const client = new SpeechifyClient({
-  token: process.env.SPEECHIFY_API_KEY,
-  version: "2026-09-13",
-});
 
 // Leg 1 of cloning: mint a consent challenge. Returns a `phrase` the speaker
 // must read aloud and an `id` that ties their recording to this consent on the
@@ -24,7 +17,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "fullName is required" }, { status: 400 });
   }
 
-  const challenge = await client.voices.consentChallenges.create({ full_name: fullName });
+  const response = await fetch("https://api.speechify.ai/v1/voices/consent-challenges", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.SPEECHIFY_API_KEY}`,
+      "Content-Type": "application/json",
+      "Speechify-Version": "2026-09-13",
+    },
+    body: JSON.stringify({ full_name: fullName }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) throw new Error(await response.text());
+
+  const challenge = await response.json();
   return NextResponse.json({
     challengeId: challenge.id,
     phrase: challenge.phrase,

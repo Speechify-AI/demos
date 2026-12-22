@@ -23,7 +23,7 @@ optional and covered in [Hosting a demo](#hosting-a-demo) below.
    - a one-line intro and a link to the blog post it pairs with (if any),
    - **What you get** — what the demo does,
    - **Run it yourself** — exact copy/paste steps (`cp .env.example .env`, install, run),
-   - **Where the code came from** — link the SDK recipe / source it's based on,
+   - **Where the code came from**: link the recipe / source it's based on,
    - **Prerequisites** — runtime versions, plan requirements (e.g. voice cloning).
 5. Keep secrets server-side. If the demo has any browser/frontend surface, the
    `SPEECHIFY_API_KEY` must never reach the client — proxy calls through a
@@ -50,7 +50,7 @@ edit them by hand. Add a `demo.json` inside your demo's folder:
 {
   "order": 130,
   "title": "Human-readable name",
-  "stack": "Python (SDK)",
+  "stack": "Python (native)",
   "blurb": "One sentence describing what it does."
 }
 ```

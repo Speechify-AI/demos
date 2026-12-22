@@ -3,8 +3,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SpeechifyClient, SpeechifyError } from "@speechify/api";
-import { buildSpeechRequest, SpeechValidationError } from "./lib/speech.js";
+import { buildSpeechRequest, synthesize } from "./lib/speech.js";
 import { parseSpeakBody, audioHeaders } from "./lib/handler.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -17,7 +16,7 @@ function requireKey(): string {
   return token;
 }
 
-const client = new SpeechifyClient({ token: requireKey() });
+const token = requireKey();
 
 function send(req: http.IncomingMessage, res: http.ServerResponse, status: number, body: string, type = "text/plain; charset=utf-8") {
   res.writeHead(status, { "content-type": type });
@@ -40,15 +39,12 @@ async function handleSpeak(req: http.IncomingMessage, res: http.ServerResponse) 
       voiceId: process.env.VOICE_ID,
       model: process.env.MODEL_ID,
     });
-    const response = await client.audio.speech(request);
+    const response = await synthesize(request, token);
     const audio = Buffer.from(response.audio_data, "base64");
     res.writeHead(200, audioHeaders(audio));
     res.end(audio);
   } catch (err) {
-    const message =
-      err instanceof SpeechifyError || err instanceof SpeechValidationError || err instanceof Error
-        ? err.message
-        : String(err);
+    const message = err instanceof Error ? err.message : String(err);
     send(req, res, 502, JSON.stringify({ error: message }), "application/json");
   }
 }

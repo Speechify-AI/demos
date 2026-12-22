@@ -1,6 +1,6 @@
 # SSML timing and pronunciation with Speechify TTS
 
-Synthesizes audio with the Speechify TypeScript SDK and an SSML document that combines `break`, `prosody rate`, and `sub` tags in one `POST /v1/audio/speech` request.
+Sends an SSML document that combines `break`, `prosody rate`, and `sub` tags in one `POST /v1/audio/speech` request with Node's built-in `fetch`, and saves the audio.
 
 ## What you get
 
@@ -25,7 +25,7 @@ These are the tags `simba-3.2` and `simba-3.0` apply. Emotion (`speechify:style`
 
 ## Where the code came from
 
-This is the TypeScript SDK recipe from the [Speechify Cookbook](https://github.com/Speechify-AI/cookbook/tree/main/recipes/audio/typescript/sdk/ssml-emotion). The cookbook is the canonical home for the recipe; this folder is the matching demo that produces the audio the blog post references.
+This is the TypeScript native recipe from the [Speechify Cookbook](https://github.com/Speechify-AI/cookbook/tree/main/recipes/audio/typescript/native/ssml-emotion). The cookbook is the canonical home for the recipe; this folder is the matching demo that produces the audio the blog post references.
 
 ## Prerequisites
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SPEECH_ENDPOINT,
   SUPPORTED_MODELS,
@@ -7,6 +7,7 @@ import {
   MAX_INPUT_CHARS,
   DEFAULT_MODEL,
   buildSpeechRequest,
+  synthesize,
   SpeechValidationError,
 } from "../src/lib/speech.ts";
 
@@ -112,5 +113,69 @@ describe("request body shape (docs snake_case body)", () => {
 
   it("requires a voice_id", () => {
     expect(() => buildSpeechRequest({ text: "hi", voiceId: "" })).toThrow(SpeechValidationError);
+  });
+});
+
+describe("synthesize", () => {
+  const reply = { audio_data: "AAEC", billable_characters_count: 2 };
+
+  function stubFetch(...statuses: number[]) {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json(reply, { status: statuses.shift() }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("posts the request with the key as a bearer token", async () => {
+    const fetchMock = stubFetch(200);
+    const request = buildSpeechRequest({ text: "hi", voiceId: "geffen_32" });
+
+    expect(await synthesize(request, "test-key")).toEqual(reply);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(SPEECH_ENDPOINT);
+    expect(init.method).toBe("POST");
+    expect(init.headers).toMatchObject({ Authorization: "Bearer test-key" });
+    expect(JSON.parse(init.body as string)).toEqual(request);
+  });
+
+  it("retries a rate limit and a server error", async () => {
+    const fetchMock = stubFetch(429, 503, 200);
+    const request = buildSpeechRequest({ text: "hi", voiceId: "geffen_32" });
+
+    const result = synthesize(request, "test-key");
+    await vi.runAllTimersAsync();
+
+    expect(await result).toEqual(reply);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("gives up after two retries", async () => {
+    const fetchMock = stubFetch(503, 503, 503);
+    const request = buildSpeechRequest({ text: "hi", voiceId: "geffen_32" });
+
+    const failure = expect(synthesize(request, "test-key")).rejects.toThrow("503");
+    await vi.runAllTimersAsync();
+
+    await failure;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry a request the API refused", async () => {
+    const fetchMock = stubFetch(401);
+    const request = buildSpeechRequest({ text: "hi", voiceId: "geffen_32" });
+
+    await expect(synthesize(request, "test-key")).rejects.toThrow("401");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

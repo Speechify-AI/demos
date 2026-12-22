@@ -13,7 +13,7 @@ Pairs with the blog post "Nailing pronunciation in an IVR with SSML". It's the p
   - **Menu line** — `<prosody rate="slow">` and `<break>` so callers have time to choose.
 - A **Plain / SSML** toggle: hear the raw line, then the corrected one.
 - An editable SSML textarea — change the aliases, pauses, or rate and re-synthesize.
-- One server route, `POST /api/speak`, holding the Speechify key server-side. It sends your string (plain text or SSML) to `client.audio.speech` with `simba-3.2` / `geffen_32` and returns base64 MP3.
+- One server route, `POST /api/speak`, holding the Speechify key server-side. It sends your string (plain text or SSML) to `POST /v1/audio/speech` with `simba-3.2` / `geffen_32` and returns base64 MP3.
 
 ## Run it yourself
 
@@ -27,7 +27,7 @@ Open `http://localhost:8770`, pick an IVR line, toggle **Plain** to hear the nai
 
 ## How the key stays server-side
 
-The Speechify call happens inside `app/api/speak/route.ts`, which only ever runs on the server. The browser posts your string to that same-origin route; it never sees `SPEECHIFY_API_KEY`. `next.config.ts` marks `@speechify/api` as a server-external package so the SDK is never bundled into client JS. Requests are gated with Cloudflare Turnstile (fail-open locally when `TURNSTILE_SECRET_KEY` is unset).
+The Speechify call happens inside `app/api/speak/route.ts`, which only ever runs on the server. The browser posts your string to that same-origin route; it never sees `SPEECHIFY_API_KEY`. Requests are gated with Cloudflare Turnstile (fail-open locally when `TURNSTILE_SECRET_KEY` is unset).
 
 ## Where the code came from
 

@@ -7,8 +7,7 @@ import {
   SlashCommandBuilder,
   type Interaction,
 } from "discord.js";
-import { SpeechifyClient, SpeechifyError } from "@speechify/api";
-import { buildSpeechRequest, SpeechValidationError } from "./lib/speech.js";
+import { buildSpeechRequest, synthesize } from "./lib/speech.js";
 import {
   speakTextFrom,
   previewLine,
@@ -27,7 +26,7 @@ function requireEnv(name: string): string {
 
 const token = requireEnv("DISCORD_TOKEN");
 const clientId = requireEnv("DISCORD_CLIENT_ID");
-const speechify = new SpeechifyClient({ token: requireEnv("SPEECHIFY_API_KEY") });
+const speechifyKey = requireEnv("SPEECHIFY_API_KEY");
 
 const speak = new SlashCommandBuilder()
   .setName("speak")
@@ -59,7 +58,7 @@ async function onInteraction(interaction: Interaction) {
       voiceId: process.env.VOICE_ID,
       model: process.env.MODEL_ID,
     });
-    const response = await speechify.audio.speech(request);
+    const response = await synthesize(request, speechifyKey);
     const audio = Buffer.from(response.audio_data, "base64");
     await (interaction as unknown as {
       editReply: (opts: {
@@ -71,10 +70,7 @@ async function onInteraction(interaction: Interaction) {
       files: [{ attachment: audio, name: UPLOAD_FILENAME }],
     });
   } catch (err) {
-    const message =
-      err instanceof SpeechifyError || err instanceof SpeechValidationError || err instanceof Error
-        ? err.message
-        : String(err);
+    const message = err instanceof Error ? err.message : String(err);
     await (interaction as unknown as {
       editReply: (opts: { content: string }) => Promise<unknown>;
     }).editReply({ content: failureMessage(message) });

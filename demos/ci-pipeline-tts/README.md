@@ -10,16 +10,16 @@ post.
 
 ## What you get
 
-- `src/lib/speech.ts` — builds and validates a `POST /v1/audio/speech` request
+- `src/lib/speech.ts`: builds and validates a `POST /v1/audio/speech` request
   against the documented API contract (model, voice, format, 2,000-char input
-  limit), so a bad call fails locally before it costs a request.
-- `src/lib/message.ts` — turns raw CI facts (repo, branch, commit, status) into
+  limit), so a bad call fails locally before it costs a request, then sends it.
+- `src/lib/message.ts`: turns raw CI facts (repo, branch, commit, status) into
   a spoken sentence.
-- `src/index.ts` — a script that synthesizes the event and writes
+- `src/index.ts`: a script that synthesizes the event and writes
   `output/ci-event.mp3`, with an optional Discord webhook upload.
-- `.github/workflows/speak-build-events.yml` — an example workflow you copy into
+- `.github/workflows/speak-build-events.yml`: an example workflow you copy into
   your own repo to speak on every build.
-- `npm test` — unit tests that pin the request code to the live API docs.
+- `npm test`: unit tests that pin the request code to the live API docs.
 
 ## Run it yourself
 
@@ -48,9 +48,10 @@ Set `DISCORD_WEBHOOK_URL` in `.env` to also post the MP3 into a Discord channel.
 
 There is no demo server for this one. `npm start` builds the spoken message,
 validates and constructs the speech request, calls
-`POST https://api.speechify.ai/v1/audio/speech` through the official
-`@speechify/api` SDK, and writes the returned base64 MP3 to
-`output/ci-event.mp3`. The SDK reads `SPEECHIFY_API_KEY` for auth.
+`POST https://api.speechify.ai/v1/audio/speech` with Node's built-in `fetch`,
+and writes the returned base64 MP3 to `output/ci-event.mp3`. The key goes in the
+`Authorization: Bearer` header. A rate limit or server error is retried twice, so
+a brief error does not fail the job.
 
 The demo uses the recommended English model `simba-3.2` with one of its curated
 voices (`geffen_32` by default). Model and voice are configurable via
@@ -68,7 +69,8 @@ every guard in `src/lib/speech.ts` matches the live reference at
   retired and excluded),
 - `simba-3.2` accepts only its curated voices,
 - `audio_format` is one of `wav`, `mp3`, `ogg`, `aac`, `pcm`,
-- input stays within the 2,000-character limit.
+- input stays within the 2,000-character limit,
+- a rate limit or server error is retried twice, any other error fails at once.
 
 No API key is needed to run the tests; they never call the network.
 

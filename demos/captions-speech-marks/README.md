@@ -33,7 +33,7 @@ That second part is the point: the synth page POSTs to a same-origin `/v1/audio/
 
 ## Where the code came from
 
-This is the TypeScript native (no-SDK) recipe from the [Speechify Cookbook](https://github.com/SpeechifyInc/speechify-api-cookbook/tree/main/recipes/audio/typescript/native/speech-marks). The cookbook is the canonical home for the recipe; this folder is the matching demo that produces the audio + captions + visualisations the blog post references.
+This is the TypeScript native recipe from the [Speechify Cookbook](https://github.com/Speechify-AI/cookbook/tree/main/recipes/audio/typescript/native/speech-marks). The cookbook is the canonical home for the recipe; this folder is the matching demo that produces the audio + captions + visualisations the blog post references.
 
 ## Prerequisites
 

@@ -1,8 +1,7 @@
 import "dotenv/config";
 import { SocketModeClient } from "@slack/socket-mode";
 import { WebClient } from "@slack/web-api";
-import { SpeechifyClient, SpeechifyError } from "@speechify/api";
-import { buildSpeechRequest, SpeechValidationError } from "./lib/speech.js";
+import { buildSpeechRequest, synthesize } from "./lib/speech.js";
 import {
   shouldReadAloud,
   uploadTitle,
@@ -20,7 +19,7 @@ function requireEnv(name: string): string {
 
 const appToken = requireEnv("SLACK_APP_TOKEN");
 const botToken = requireEnv("SLACK_BOT_TOKEN");
-const speechify = new SpeechifyClient({ token: requireEnv("SPEECHIFY_API_KEY") });
+const speechifyKey = requireEnv("SPEECHIFY_API_KEY");
 
 const socket = new SocketModeClient({ appToken });
 const web = new WebClient(botToken);
@@ -47,7 +46,7 @@ socket.on("message", async (event) => {
       model: process.env.MODEL_ID,
     });
 
-    const response = await speechify.audio.speech(request);
+    const response = await synthesize(request, speechifyKey);
 
     const audio = Buffer.from(response.audio_data, "base64");
 
@@ -63,10 +62,7 @@ socket.on("message", async (event) => {
         `${response.billable_characters_count} billable characters).`,
     );
   } catch (err) {
-    const message =
-      err instanceof SpeechifyError || err instanceof SpeechValidationError || err instanceof Error
-        ? err.message
-        : String(err);
+    const message = err instanceof Error ? err.message : String(err);
     console.error(`Failed to read "${text.slice(0, 120)}": ${message}`);
     await web.chat
       .postMessage({ channel, text: failureMessage(text, message) })

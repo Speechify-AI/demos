@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
-import { SpeechifyClient } from "@speechify/api";
 import { verifyTurnstile } from "../../lib/turnstile";
 
 export const runtime = "nodejs";
-
-const client = new SpeechifyClient({ token: process.env.SPEECHIFY_API_KEY });
 
 export async function POST(req: Request) {
   if (!(await verifyTurnstile(req))) {
@@ -17,12 +14,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "text and voiceId are required" }, { status: 400 });
   }
 
-  const speech = await client.audio.speech({
-    input: text,
-    voice_id: voiceId,
-    audio_format: "mp3",
-    model: "simba-3.0",
+  const response = await fetch("https://api.speechify.ai/v1/audio/speech", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.SPEECHIFY_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      input: text,
+      voice_id: voiceId,
+      audio_format: "mp3",
+      model: "simba-3.0",
+    }),
+    signal: AbortSignal.timeout(60_000),
   });
+  if (!response.ok) throw new Error(await response.text());
 
-  return NextResponse.json({ audio: speech.audio_data });
+  const { audio_data } = await response.json();
+  return NextResponse.json({ audio: audio_data });
 }
