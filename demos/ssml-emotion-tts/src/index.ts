@@ -1,14 +1,11 @@
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
-import { SpeechifyClient, SpeechifyError } from "@speechify/api";
 
 const token = process.env.SPEECHIFY_API_KEY;
 if (!token) {
   throw new Error("Set SPEECHIFY_API_KEY (copy .env.example to .env).");
 }
-
-const client = new SpeechifyClient({ token });
 
 const ssml = `<speak>
   Welcome to the production incident update.
@@ -20,25 +17,26 @@ const ssml = `<speak>
   Status page says <sub alias="all systems operational">ASO</sub> once the final region clears.
 </speak>`;
 
-try {
-  const response = await client.audio.speech({
+const response = await fetch("https://api.speechify.ai/v1/audio/speech", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
     input: ssml,
     voice_id: "geffen_32",
     audio_format: "mp3",
     model: "simba-3.2",
-  });
+  }),
+  signal: AbortSignal.timeout(60_000),
+});
+if (!response.ok) throw new Error(await response.text());
 
-  const outDir = path.resolve("output");
-  fs.mkdirSync(outDir, { recursive: true });
+const { audio_data, billable_characters_count } = await response.json();
 
-  const outPath = path.join(outDir, "ssml-emotion.mp3");
-  fs.writeFileSync(outPath, Buffer.from(response.audio_data, "base64"));
+const outDir = path.resolve("output");
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, "ssml-emotion.mp3"), Buffer.from(audio_data, "base64"));
 
-  console.log(`Wrote output/ssml-emotion.mp3 (${response.billable_characters_count} billable characters).`);
-} catch (err) {
-  if (err instanceof SpeechifyError) {
-    console.error(err.message);
-    process.exit(1);
-  }
-  throw err;
-}
+console.log(`Wrote output/ssml-emotion.mp3 (${billable_characters_count} billable characters).`);
