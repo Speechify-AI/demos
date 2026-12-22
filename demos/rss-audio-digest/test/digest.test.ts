@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildDigest, chunkText, isToday, type FeedOutput } from "../src/lib/digest.ts";
 
 describe("isToday", () => {
@@ -43,8 +43,12 @@ describe("buildDigest", () => {
     expect(text).not.toContain("Post two");
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("filters to items published today", () => {
-    const now = new Date("2026-08-26T12:00:00Z");
+    vi.setSystemTime("2026-08-26T12:00:00Z");
     const dated: FeedOutput = {
       items: [
         { title: "Today", pubDate: "2026-08-26T09:00:00Z" },
