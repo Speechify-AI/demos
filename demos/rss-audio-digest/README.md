@@ -11,7 +11,7 @@ A single-file Node script that turns a feed into one audio file:
 2. builds a spoken digest from today's items (titles + article snippets),
 3. chunks it so every synthesis call stays under the API input cap,
 4. synthesizes each chunk via the Speechify API
-   (`client.audio.speech()`),
+   (`POST /v1/audio/speech`), retrying twice on a rate limit or server error,
 5. stitches the parts into one MP3 with ffmpeg.
 
 ## Run it yourself

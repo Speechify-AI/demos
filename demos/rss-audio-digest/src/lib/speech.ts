@@ -110,3 +110,32 @@ export function buildSpeechRequest(opts: BuildSpeechRequestOptions): SpeechReque
     model,
   };
 }
+
+export interface SpeechResponse {
+  audio_data: string;
+  billable_characters_count: number;
+}
+
+const MAX_RETRIES = 2;
+
+export async function synthesize(request: SpeechRequest, token: string): Promise<SpeechResponse> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(SPEECH_ENDPOINT, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(request),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (response.ok) return (await response.json()) as SpeechResponse;
+
+    const error = new Error(`Speechify API returned ${response.status}: ${await response.text()}`);
+    const retryable = [408, 409, 429].includes(response.status) || response.status >= 500;
+    if (!retryable || attempt === MAX_RETRIES) throw error;
+
+    const seconds = Number(response.headers.get("Retry-After")) || 2 ** attempt;
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  }
+}
